@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C++ Adventure: Master Control</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Tema Default (Ocean) */
+            --bg: #f0f4f8;
+            --card: #ffffff;
+            --primary: #2563eb;
+            --text: #1e293b;
+            --code-bg: #1e1e1e;
+            --accent: #10b981;
+            --fs-base: 18px;
+        }
+
+        /* Temas Configurables */
+        body.dark-theme {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --primary: #38bdf8;
+            --text: #f1f5f9;
+            --code-bg: #000000;
+        }
+
+        body.sunset-theme {
+            --bg: #fff7ed;
+            --card: #ffffff;
+            --primary: #ea580c;
+            --text: #431407;
+            --code-bg: #2d1a15;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; transition: all 0.3s ease; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            font-size: var(--fs-base);
+        }
+
+        /* Toolbar Superior */
+        .toolbar {
+            padding: 1rem 2rem;
+            background: var(--card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .controls-group { display: flex; gap: 15px; align-items: center; }
+
+        select, button.tool-btn {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background: var(--card);
+            color: var(--text);
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        /* Contenedor Principal */
+        .main-viewer {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            position: relative;
+        }
+
+        .exercise-slide {
+            background: var(--card);
+            width: 100%;
+            max-width: 900px;
+            height: 80vh;
+            border-radius: 2rem;
+            padding: 3rem;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+            display: none; /* Se activa con JS */
+            flex-direction: column;
+            overflow-y: auto;
+            border: 2px solid var(--primary);
+        }
+
+        .exercise-slide.active { display: flex; animation: slideIn 0.4s ease-out; }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            background: var(--primary);
+            color: white;
+        }
+
+        h2 { font-size: 2rem; margin-bottom: 1.5rem; color: var(--primary); }
+        
+        .desc { margin-bottom: 2rem; line-height: 1.4; font-weight: 500; }
+
+        .explanation-box {
+            background: rgba(0,0,0,0.03);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 2rem;
+            border-left: 6px solid var(--accent);
+        }
+
+        .code-area {
+            background: var(--code-bg);
+            color: #d4d4d4;
+            padding: 2rem;
+            border-radius: 1rem;
+            font-family: 'Fira Code', monospace;
+            white-space: pre-wrap;
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        /* Navegación Inferior */
+        .nav-bar {
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            align-items: center;
+        }
+
+        .nav-btn {
+            padding: 1rem 2.5rem;
+            border-radius: 50px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+        }
+
+        .nav-btn:disabled { background: #ccc; cursor: not-allowed; }
+        .nav-btn:hover:not(:disabled) { transform: scale(1.05); filter: brightness(1.1); }
+
+        .progress-text { font-weight: bold; color: var(--text); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <div class="controls-group">
+            <strong>TEMA:</strong>
+            <select id="themeSelect" onchange="changeTheme()">
+                <option value="default">Ocean Blue</option>
+                <option value="dark">Space Dark</option>
+                <option value="sunset">Warm Sunset</option>
+            </select>
+        </div>
+        <div class="controls-group">
+            <strong>TEXTO:</strong>
+            <button class="tool-btn" onclick="changeFontSize(-2)">A-</button>
+            <button class="tool-btn" onclick="changeFontSize(2)">A+</button>
+        </div>
+    </div>
+
+    <div class="main-viewer" id="viewer">
+        </div>
+
+    <div class="nav-bar">
+        <button class="nav-btn" id="prevBtn" onclick="moveSlide(-1)">Anterior</button>
+        <span class="progress-text" id="progress">1 / 12</span>
+        <button class="nav-btn" id="nextBtn" onclick="moveSlide(1)">Siguiente</button>
+    </div>
+
+    <script>
+        const ejercicios = [
+            { n: "Básico", t: "1. El Detector de Tesoros", d: "Pide un número al usuario. Si es el 7, dile '¡Encontraste el tesoro!', de lo contrario dile 'Sigue buscando'.", e: "El 'if' funciona como una puerta con llave. La llave es la condición (num == 7). Si no encaja, usamos el 'else' para ir por la otra puerta.", c: "int num;\ncin >> num;\nif (num == 7) {\n  cout << \"¡Encontraste el tesoro!\";\n} else {\n  cout << \"Sigue buscando\";\n}" },
+            { n: "Básico", t: "2. Gritos en el Estadio", d: "Haz que el programa imprima '¡GOL!' 10 veces seguidas.", e: "El bucle 'for' es un robot que sabe contar. Le decimos: 'Empieza en 1, llega a 10 y suma de 1 en 1'.", c: "for (int i=1; i<=10; i++) {\n  cout << \"¡GOL!\" << endl;\n}" },
+            { n: "Básico", t: "3. Invitación VIP", d: "Solo los que tengan 18 años o más pueden entrar a la fiesta. Pregunta la edad.", e: "Usamos el símbolo '>=' que significa 'Mayor o igual'. ¡Es muy útil para límites de edad!", c: "if (edad >= 18) {\n  cout << \"Bienvenido VIP\";\n}" },
+            { n: "Básico", t: "4. Cuenta Atrás Espacial", d: "Imprime los números del 5 al 1 y luego '¡Ignición!'", e: "En el 'for', usamos 'i--' para restar en lugar de sumar. ¡Vamos hacia atrás!", c: "for (int i=5; i>=1; i--) {\n  cout << i << \"... \";\n}\ncout << \"¡Ignición!\";" },
+            { n: "Intermedio", t: "5. La Máquina de Pares", d: "Muestra todos los números pares del 1 al 20.", e: "Combinamos el for con un salto de 2 en 2 (i = i + 2) o usamos un if con el resto de la división (%).", c: "for (int i=2; i<=20; i += 2) {\n  cout << i << \" \";\n}" },
+            { n: "Intermedio", t: "6. El Validador de Notas", d: "Pide una nota del 1 al 10. Si es 5 o más, di 'Aprobado', si es menos, di 'Reprobado'.", e: "Aquí reforzamos el uso de decisiones basadas en rangos de números.", c: "if (nota >= 5) cout << \"Aprobado\";\nelse cout << \"Reprobado\";" },
+            { n: "Intermedio", t: "7. Tabla de Multiplicar Personalizada", d: "Pide un número al usuario y muestra su tabla del 1 al 10.", e: "Usamos la variable que nos dio el usuario y la multiplicamos por el contador 'i' del bucle.", c: "int n;\ncin >> n;\nfor (int i=1; i<=10; i++) {\n  cout << n << \" x \" << i << \" = \" << n*i << endl;\n}" },
+            { n: "Intermedio", t: "8. Suma de Gigantes", d: "Suma todos los números que el usuario quiera hasta llegar a 100.", e: "Aquí introducimos el concepto de acumulador: una variable que 'guarda' lo anterior y le suma lo nuevo.", c: "int suma = 0;\nfor (int i=1; i<=100; i++) {\n  suma = suma + i;\n}" },
+            { n: "Avanzado", t: "9. El Portero Inteligente", d: "Pide nombre y edad. Si se llama 'Admin' o es mayor de 18, déjalo pasar.", e: "Usamos el operador '||' que significa 'O'. Si una de las dos cosas es verdad, entramos.", c: "if (nombre == \"Admin\" || edad >= 18) {\n  cout << \"Acceso concedido\";\n}" },
+            { n: "Avanzado", t: "10. Dibujando un Muro", d: "Dibuja una línea de 10 asteriscos, pero que el 5to sea una 'X'.", e: "Dentro del 'for' ponemos un 'if'. Si el contador es 5, dibuja X, si no, dibuja *.", c: "for (int i=1; i<=10; i++) {\n  if (i == 5) cout << \"X\";\n  else cout << \"*\";\n}" },
+            { n: "Avanzado", t: "11. Salto de Obstáculos", d: "Imprime del 1 al 10, pero sáltate el número 7.", e: "Usamos la palabra clave 'continue'. Sirve para decirle al bucle: '¡Salta este turno y sigue con el siguiente!'.", c: "for (int i=1; i<=10; i++) {\n  if (i == 7) continue;\n  cout << i << \" \";\n}" },
+            { n: "Avanzado", t: "12. El Cuadrado Mágico", d: "Dibuja un cuadrado de asteriscos de 4x4.", e: "¡El reto final! Un bucle para las filas y otro dentro para las columnas. ¡Programación de alto nivel!", c: "for(int f=0; f<4; f++) {\n  for(int c=0; c<4; c++) {\n    cout << \"*\";\n  }\n  cout << endl;\n}" }
+        ];
+
+        let currentSlide = 0;
+        let fontSize = 18;
+
+        function init() {
+            const viewer = document.getElementById('viewer');
+            ejercicios.forEach((ex, i) => {
+                const div = document.createElement('div');
+                div.className = `exercise-slide ${i === 0 ? 'active' : ''}`;
+                div.innerHTML = `
+                    <span class="badge">${ex.n}</span>
+                    <h2>${ex.t}</h2>
+                    <div class="desc">${ex.d}</div>
+                    <div class="explanation-box">
+                        <strong>👨‍🏫 Explicación Pro:</strong><br>${ex.e}
+                    </div>
+                    <div class="code-area"><code>${ex.c}</code></div>
+                `;
+                viewer.appendChild(div);
+            });
+            updateNav();
+        }
+
+        function moveSlide(direction) {
+            const slides = document.querySelectorAll('.exercise-slide');
+            slides[currentSlide].classList.remove('active');
+            currentSlide += direction;
+            slides[currentSlide].classList.add('active');
+            updateNav();
+        }
+
+        function updateNav() {
+            document.getElementById('prevBtn').disabled = currentSlide === 0;
+            document.getElementById('nextBtn').disabled = currentSlide === ejercicios.length - 1;
+            document.getElementById('progress').innerText = `${currentSlide + 1} / ${ejercicios.length}`;
+        }
+
+        function changeTheme() {
+            const theme = document.getElementById('themeSelect').value;
+            document.body.className = theme === 'default' ? '' : theme + '-theme';
+        }
+
+        function changeFontSize(delta) {
+            fontSize += delta;
+            if (fontSize < 12) fontSize = 12;
+            if (fontSize > 32) fontSize = 32;
+            document.documentElement.style.setProperty('--fs-base', fontSize + 'px');
+        }
+
+        init();
+    </script>
+</body>
+</html>
